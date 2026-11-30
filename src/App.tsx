@@ -3,6 +3,8 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import {
   ArrowUpRight,
+  Check,
+  Copy,
   Cpu,
   FileText,
   Flame,
@@ -56,12 +58,28 @@ export function App() {
   const [activeSlug, setActiveSlug] = useState<string>(resolveSlugFromPath);
   const [category, setCategory] = useState<FilterCategory>('all');
   const [query, setQuery] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const pageRef = useRef<HTMLDivElement>(null);
   const tabBarRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
+
+  function trackHubEvent(eventName: string, meta?: Record<string, string>) {
+    if (typeof window === 'undefined') return;
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') return;
+    try {
+      void fetch('https://snapcraftkit.com/api/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventName, meta }),
+        keepalive: true,
+      });
+    } catch {
+      // Non-blocking telemetry
+    }
+  }
 
   const isZh = lang === 'zh';
   const activeTool: ToolCatalogEntry = useMemo(
@@ -103,9 +121,10 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Keep document title crisp when tool switches
+  // Keep document title crisp when tool switches & record anonymous hub view
   useEffect(() => {
     document.title = activeTool.seoTitle;
+    trackHubEvent('omnikit_view', { slug: activeTool.slug });
   }, [activeTool]);
 
   // GSAP subtle entrance & reduced-motion guard
@@ -330,9 +349,24 @@ export function App() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 px-3 py-2 text-[11px] font-medium text-emerald-800">
-              <Zap className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-              <span>{isZh ? '全部运算在本机浏览器完成，文件不离开设备' : 'Executed locally in RAM — files never touch a server'}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const shareUrl = `https://tools.snapcraftkit.com/t/${activeTool.slug}`;
+                  void navigator.clipboard.writeText(shareUrl);
+                  setCopiedLink(true);
+                  setTimeout(() => setCopiedLink(false), 1600);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{copiedLink ? (isZh ? '已复制工具直达链接' : 'Link Copied') : isZh ? '分享此工具链接' : 'Share Tool'}</span>
+              </button>
+              <div className="flex items-center gap-2 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 px-3 py-2 text-[11px] font-medium text-emerald-800">
+                <Zap className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                <span>{isZh ? '全部运算在本机浏览器完成，文件不离开设备' : 'Executed locally in RAM — files never touch a server'}</span>
+              </div>
             </div>
           </div>
 
@@ -361,7 +395,8 @@ export function App() {
             </div>
 
             <a
-              href="https://snapcraftkit.com"
+              href="https://snapcraftkit.com?utm_source=omnikit_hub&utm_medium=referral"
+              onClick={() => trackHubEvent('omnikit_cta_click', { slug: activeTool.slug, slot: 'workspace_banner' })}
               target="_blank"
               rel="noreferrer"
               className="group flex items-center justify-between gap-4 rounded-2xl border border-blue-200/80 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-4 text-white shadow-sm transition hover:-translate-y-0.5 lg:col-span-5"

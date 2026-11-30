@@ -180,7 +180,8 @@ const llmsTxt = [
 ].join('\n');
 fs.writeFileSync(path.join(distDir, 'llms.txt'), llmsTxt, 'utf8');
 
-// Emit Cloudflare Pages / Netlify SPA fallback (_redirects)
+// Emit Cloudflare Pages / Netlify SPA fallback (_redirects) & IndexNow verification key
 fs.writeFileSync(path.join(distDir, '_redirects'), '/* /index.html 200\n', 'utf8');
+fs.writeFileSync(path.join(distDir, 'a7c4e9b281d04f6ca39e5b12d84f019a.txt'), 'a7c4e9b281d04f6ca39e5b12d84f019a', 'utf8');
 
-console.log(`[prerender-seo] Emitted ${tools.length} tool pages, sitemap.xml, robots.txt, llms.txt, _redirects for ${origin}`);
+console.log(`[prerender-seo] Emitted ${tools.length} tool pages, sitemap.xml, robots.txt, llms.txt, _redirects, IndexNow key for ${origin}`);
